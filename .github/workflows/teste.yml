@@ -1,0 +1,24 @@
+name: teste no Windows
+on: { push: { branches: [diagnostico] } }
+jobs:
+  testar:
+    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: leitura
+        shell: powershell
+        run: .\teste\leitura-teste.exe
+      - name: telas
+        shell: powershell
+        run: .\teste\tela.ps1
+      - name: relatorio
+        if: always()
+        shell: powershell
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          if (Test-Path relatorio.txt) { Get-Content relatorio.txt -Encoding UTF8 | Select-Object -First 420 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "${{ matrix.os }}", path: "*.png\n*.json\nrelatorio.txt", retention-days: 3 }
