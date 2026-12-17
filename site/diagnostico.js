@@ -124,6 +124,7 @@ export const liberado = env => env.LIBERADO === '1';
 export async function diagnostico(q, env, ctx) {
   const u = new URL(q.url), c = u.pathname.replace(/\/+$/, '') || '/';
   if (c === '/api/diagnostico') return receber(q, env, ctx);
+  if (q.method === 'GET' && (c === '/diagnostico' || (c === '/' && Math.random() < 0.2))) ctx.waitUntil(reenviar(env).catch(() => {}));
   if (c === '/diagnostico') { const info = (await env.KV.get('app:info', 'json')) || {}; return new Response(download(info, liberado(env)), { headers: CAB }); }
   if (c === '/privacidade') return new Response(PRIVACIDADE, { headers: CAB });
   if (c === '/baixar/' + EXE || c === '/baixar') {
@@ -134,6 +135,7 @@ export async function diagnostico(q, env, ctx) {
 }
 
 export async function reenviar(env) {
+  if (!env.RESEND_API_KEY) return;
   const l = await env.KV.list({ prefix: 'fila:', limit: 10 });
   for (const k of l.keys) { const p = await env.KV.get(k.name, 'json'); if (p && !(await tentar(env, k.name, p))) break; }
 }

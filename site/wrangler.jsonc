@@ -5,7 +5,6 @@
   "workers_dev": true,
   "kv_namespaces": [{ "binding": "KV", "id": "7822d557d1c94f4cbdc874df73a69ded" }],
   "ratelimits": [{ "name": "LIMITE", "namespace_id": "7301", "simple": { "limit": 5, "period": 60 } }],
-  "triggers": { "crons": ["17 * * * *"] },
   // "1" mostra o diagnóstico na página inicial
   "vars": { "LIBERADO": "0" }
   // segredos no painel do Cloudflare: RESEND_API_KEY e EMAIL_DESTINO

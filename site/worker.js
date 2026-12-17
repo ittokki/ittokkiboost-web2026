@@ -1,4 +1,4 @@
-import { diagnostico, reenviar, liberado } from './diagnostico.js';
+import { diagnostico, liberado } from './diagnostico.js';
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -746,7 +746,6 @@ function bin(p) {
 }
 __name(bin, "bin");
 var worker_default = {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(reenviar(env)); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const novo = await diagnostico(request, env, ctx);
