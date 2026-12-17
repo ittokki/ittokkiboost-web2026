@@ -20,7 +20,7 @@ export function aplicar(src) {
 @media(max-width:520px){.diag{padding:18px}.diag .btn{width:100%;justify-content:center}}
 @media(min-width:921px) and (max-width:1120px){.nav-links{gap:18px;font-size:13.5px}}
 /* TELEMETRY PANEL */`);
-  troca('      <details><summary>Preciso formatar o PC?', '      <!--D--><details><summary>O aplicativo de diagnóstico é seguro?</summary><p>Ele só lê: não muda, não instala e não apaga nada. Você vê o relatório antes, e nada é enviado sem a sua autorização. Os detalhes estão no <a href="/privacidade" class="acc">aviso de privacidade</a>.</p></details><!--/D-->\n      <details><summary>Preciso formatar o PC?');
+  troca('      <details><summary>Preciso formatar o PC?', '      <!--D--><details><summary>O aplicativo de diagnóstico é seguro?</summary><p>Ele só lê: não muda, não instala e não apaga nada. Ele mostra um resumo e a lista do que vai no envio, e nada é enviado sem a sua autorização. Os detalhes estão no <a href="/privacidade" class="acc">aviso de privacidade</a>.</p></details><!--/D-->\n      <details><summary>Preciso formatar o PC?');
   troca('  async fetch(request) {\n    const url = new URL(request.url);', '  async fetch(request, env, ctx) {\n    const url = new URL(request.url);\n    const novo = await diagnostico(request, env, ctx);\n    if (novo) return novo;');
   troca('    return new Response(HTML, { headers: {', "    return new Response(liberado(env) ? HTML : HTML.replace(/<!--D-->[\\s\\S]*?<!--\\/D-->/g, ''), { headers: {");
   return src;
