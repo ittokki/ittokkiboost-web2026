@@ -20,15 +20,15 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Diagnóstico ITTOKKIBOOST")]
 [assembly: AssemblyCompany("ITTOKKIBOOST")]
 [assembly: AssemblyCopyright("© 2026 ITTOKKIBOOST")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 namespace Ittokkiboost
 {
     static class Programa
     {
-        public const string Versao = "1.0.0";
+        public const string Versao = "1.1.0";
         public static string Base = "https://ittokkiboost.srnunes71.workers.dev";
 
         [STAThread]
@@ -170,7 +170,7 @@ namespace Ittokkiboost
             Nova();
             Rotulo("Diagnóstico do seu PC", 14, 22, null, true);
             Rotulo("Este aplicativo olha peças, Windows, drivers, energia e rede para mostrar onde o seu PC perde desempenho.", 64, 11, Cor.Suave);
-            var itens = new[] { "Só lê. Não muda, não instala e não apaga nada.", "Leva cerca de 2 minutos, com os jogos fechados.", "Você vê o relatório antes. Só é enviado se você autorizar." };
+            var itens = new[] { "Só lê. Não muda, não instala e não apaga nada.", "Leva poucos minutos, com os jogos fechados.", "Você vê ajustes técnicos na hora. O relatório só é enviado se você autorizar." };
             for (int i = 0; i < itens.Length; i++) { Rotulo("✓", 138 + i * 38, 12, Cor.Verde, true, L, 28); Rotulo(itens[i], 138 + i * 38, 11, null, false, L + 30, W - 30); }
             Rotulo("O Windows vai pedir permissão de administrador, necessária para ler BIOS, TPM e energia.", 272, 10, Cor.Suave);
             Acao("Começar", true, L, 330, 220, (s, e) => Comecar());
@@ -212,7 +212,10 @@ namespace Ittokkiboost
 
         void Fechar()
         {
-            relatorio = leitura.Limpar(leitura.Relatorio.ToString(), mesa == null ? null : NomeDaPasta(mesa));
+            leitura.Analisar();
+            var bruto = leitura.Relatorio.ToString(); int corte = bruto.IndexOf("====================", 200);
+            bruto = corte > 0 ? bruto.Substring(0, corte).TrimEnd() + "\r\n" + leitura.TextoAchados() + "\r\n" + bruto.Substring(corte) : leitura.TextoAchados() + bruto;
+            relatorio = leitura.Limpar(bruto, mesa == null ? null : NomeDaPasta(mesa));
             var js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
             leitura.Dados["ficha"] = leitura.Ficha.Select(x => new[] { x.Key, x.Value }).ToList();
             dados = leitura.Limpar(js.Serialize(leitura.Dados), mesa == null ? null : NomeDaPasta(mesa));
@@ -234,7 +237,7 @@ namespace Ittokkiboost
             for (int i = 0; i < p.Length; i++) { Rotulo((i + 1).ToString(), 142 + i * 38, 12, Cor.Verde, true, L, 28); Rotulo(p[i], 142 + i * 38, 11, null, false, L + 30, W - 30); }
             Rotulo("O aplicativo não toca no jogo: só lê os contadores de uso do Windows.", 268, 10, Cor.Suave);
             Acao("Medir com o jogo", true, L, 330, 220, (s, e) => Medindo());
-            Acao("Pular", false, L + 236, 330, 140, (s, e) => Revisar());
+            Acao("Pular", false, L + 236, 330, 140, (s, e) => Encontrado());
             Mostrar();
         }
 
@@ -259,10 +262,38 @@ namespace Ittokkiboost
                     Apito(880, 250); Apito(1175, 350);
                     if (!pulou) Fechar();
                 }
-                Tela(() => { if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); Revisar(); });
+                Tela(() => { if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); Encontrado(); });
             });
         }
         static void Apito(int f, int ms) { try { Console.Beep(f, ms); } catch { } }
+
+        string Da(string k) { return leitura.Ficha.Where(x => x.Key == k).Select(x => x.Value.Split('|')[0].Trim()).FirstOrDefault() ?? ""; }
+
+        void Encontrado()
+        {
+            parar = null; Nova(); var ver = leitura.Visiveis(); int mais = leitura.Guardados();
+            Rotulo(mais + ver.Count == 0 ? "Tudo certo por aqui" : "O que encontrei no seu PC", 4, 20, null, true);
+            Rotulo(string.Join("  |  ", new[] { Da("Processador"), Da("Memória instalada"), Da("Placa de vídeo") }.Where(x => x != "" && !x.StartsWith("não deu"))), 44, 10, Cor.Suave, false, L, W, 36);
+            var lista = new Panel { Left = L, Top = 84, Width = W, Height = 258, AutoScroll = true, BackColor = Cor.Fundo }; int y = 0, w = W - 26;
+            if (leitura.Certos().Count > 0) ver.Add(new Achado { Nivel = "Certo", Titulo = "Já está certo", Texto = string.Join(", ", leitura.Certos()) + "." });
+            foreach (var a in ver)
+            {
+                var cor = a.Nivel == "Corrigir" ? ColorTranslator.FromHtml("#ff6b6b") : a.Nivel == "Certo" ? Cor.Verde : Cor.Aviso;
+                var f1 = new Font("Segoe UI", 11, FontStyle.Bold); var f2 = new Font("Segoe UI", 10);
+                int h1 = TextRenderer.MeasureText(a.Titulo, f1, new Size(w - 140, 0), TextFormatFlags.WordBreak).Height + 4, h2 = TextRenderer.MeasureText(a.Texto, f2, new Size(w - 40, 0), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height + 8;
+                var c = new Panel { Left = 0, Top = y, Width = w, Height = h1 + h2 + 24, BackColor = Cor.Cartao };
+                c.Controls.Add(new Label { Text = a.Titulo, UseMnemonic = false, Font = f1, ForeColor = Cor.Texto, Left = 14, Top = 10, Width = w - 130, Height = h1 });
+                c.Controls.Add(new Label { Text = a.Nivel, Font = new Font("Segoe UI", 9.75f, FontStyle.Bold), ForeColor = cor, Left = w - 112, Top = 11, Width = 98, Height = 22, TextAlign = ContentAlignment.TopRight });
+                c.Controls.Add(new Label { Text = a.Texto, UseMnemonic = false, Font = f2, ForeColor = Cor.Suave, Left = 14, Top = 12 + h1, Width = w - 28, Height = h2 });
+                lista.Controls.Add(c); y += c.Height + 8;
+            }
+            lista.AutoScrollMinSize = new Size(0, y); foreach (Control c in lista.Controls) { c.MouseEnter += (s, e) => lista.Focus(); foreach (Control d in c.Controls) d.MouseEnter += (s, e) => lista.Focus(); }
+            pagina.Controls.Add(lista); lista.PerformLayout();
+            Rotulo(mais > 1 ? "Encontrei mais " + mais + " pontos para melhorar ou conferir" : mais == 1 ? "Encontrei mais 1 ponto para melhorar ou conferir" : "Ainda trava? Vamos olhar mais fundo", 352, 13, Cor.Verde, true);
+            Rotulo((mais > 1 ? "Esses já são trabalho avançado, feito para a sua máquina. " : mais == 1 ? "Esse já é trabalho avançado, feito para a sua máquina. " : "") + "Envie o relatório, pegue a sua chave e chame a ITTOKKIBOOST. A gente conversa e entende melhor o seu problema.", 382, 10.5f, Cor.Suave);
+            Acao("Enviar e pegar a chave", true, L, 446, 260, (s, e) => Revisar()); Acao("Fechar", false, L + 276, 446, 140, (s, e) => Close());
+            Mostrar();
+        }
 
         TextBox Campo(string rotulo, int x, int y, int w, int max)
         {
@@ -276,62 +307,47 @@ namespace Ittokkiboost
             pagina.Controls.Add(c); return c;
         }
 
-        string vNome = "", vContato = "", vJogo = "", vQueixa = "";
+        string vNome = "", vContato = "", vJogo = "", vQueixa = ""; bool vMelhorar;
 
         void Revisar()
         {
             parar = null; Nova();
-            Rotulo("Relatório pronto", 4, 20, null, true);
-            Rotulo("Envie para a ITTOKKIBOOST analisar e responder, ou só salve no seu PC.", 46, 10.5f, Cor.Suave);
-            var ver = Acao("Ver o relatório completo", false, L, 80, 250, (s, e) => VerRelatorio()); ver.Height = 40;
+            Rotulo("Pegue a sua chave", 4, 20, null, true);
+            Rotulo("Envie o relatório e receba a chave para falar com a ITTOKKIBOOST sobre o seu PC.", 46, 10.5f, Cor.Suave);
             int m = (W - 20) / 2;
-            var nome = Campo("Nome ou apelido", L, 134, m, 60); var contato = Campo("Instagram ou WhatsApp para a resposta", L + m + 20, 134, m, 80);
-            var jogo = Campo("Jogo que você mais joga", L, 200, m, 60); var queixa = Campo("O que incomoda? (opcional)", L + m + 20, 200, m, 300);
+            var nome = Campo("Nome ou apelido", L, 84, m, 60); var contato = Campo("Instagram ou WhatsApp para a resposta", L + m + 20, 84, m, 80);
+            var jogo = Campo("Jogo que você mais joga", L, 150, m, 60); var queixa = Campo("O que incomoda? (opcional)", L + m + 20, 150, m, 300);
             nome.Text = vNome; contato.Text = vContato; jogo.Text = vJogo; queixa.Text = vQueixa;
-            var aceite = Marca("Autorizo o envio deste relatório (peças, configurações do Windows, programas e jogos instalados) e do meu contato para a ITTOKKIBOOST analisar o meu PC e me responder.", 274, 60);
-            var idade = Marca("Tenho 18 anos ou mais, ou um responsável está autorizando comigo.", 338, 28);
-            Ligacao("Ler o aviso de privacidade", L + 17, 370, () => Abrir(Programa.Base + "/privacidade"));
+            var aceite = Marca("Autorizo o envio do relatório técnico (peças, configurações do Windows, programas e jogos instalados) e do meu contato para a ITTOKKIBOOST analisar o meu PC e me responder.", 222, 60);
+            var idade = Marca("Tenho 18 anos ou mais, ou um responsável está autorizando comigo.", 284, 28);
+            var melhorar = Marca("Opcional: permito usar os dados técnicos, sem meu nome e contato, para melhorar os diagnósticos e programas da ITTOKKIBOOST.", 314, 46);
+            Ligacao("Ver o que é enviado", L + 17, 368, OQueVai);
+            Ligacao("Aviso de privacidade", L + 190, 368, () => Abrir(Programa.Base + "/privacidade"));
             var erro = Rotulo("", 400, 10, Cor.Aviso, false, L, W, 40);
-            Botao enviar = null, salvar = null;
+            Botao enviar = null, voltar = null;
             Action ver2 = () => enviar.Enabled = aceite.Checked && idade.Checked && nome.Text.Trim() != "" && contato.Text.Trim().Length >= 4;
             enviar = Acao("Autorizar e enviar", true, L, 446, 240, (s, e) =>
             {
-                vNome = nome.Text.Trim(); vContato = contato.Text.Trim(); vJogo = jogo.Text.Trim(); vQueixa = queixa.Text.Trim();
-                enviar.Enabled = salvar.Enabled = false; enviar.Text = "Enviando"; erro.Text = "";
+                vNome = nome.Text.Trim(); vContato = contato.Text.Trim(); vJogo = jogo.Text.Trim(); vQueixa = queixa.Text.Trim(); vMelhorar = melhorar.Checked;
+                enviar.Enabled = voltar.Enabled = false; enviar.Text = "Enviando"; erro.Text = "";
                 Task.Run(() =>
                 {
                     string falha = Enviar();
                     Tela(() =>
                     {
                         if (falha == null) { Enviado(); return; }
-                        enviar.Text = "Tentar de novo"; enviar.Enabled = salvar.Enabled = true; erro.Text = falha;
+                        enviar.Text = "Tentar de novo"; enviar.Enabled = voltar.Enabled = true; erro.Text = falha;
                     });
                 });
             });
-            salvar = Acao("Só salvar no PC", false, L + 256, 446, 200, (s, e) => Salvar(erro));
+            voltar = Acao("Voltar", false, L + 256, 446, 140, (s, e) => Encontrado());
             aceite.CheckedChanged += (s, e) => ver2(); idade.CheckedChanged += (s, e) => ver2(); nome.TextChanged += (s, e) => ver2(); contato.TextChanged += (s, e) => ver2();
             ver2(); Mostrar();
         }
 
-        void VerRelatorio()
+        void OQueVai()
         {
-            using (var f = new Form { Text = "Relatório completo", BackColor = Cor.Fundo, ClientSize = new Size(Width + 160, Height), StartPosition = FormStartPosition.CenterParent, Icon = Icon, MinimizeBox = false })
-            {
-                var t = new TextBox { Multiline = true, ReadOnly = true, WordWrap = false, ScrollBars = ScrollBars.Both, Dock = DockStyle.Fill, BackColor = Cor.Cartao, ForeColor = Cor.Texto, BorderStyle = BorderStyle.None, Font = new Font("Consolas", 10), MaxLength = int.MaxValue, Text = relatorio };
-                f.Controls.Add(t); f.Shown += (s, e) => t.Select(0, 0); f.ShowDialog(this);
-            }
-        }
-
-        void Salvar(Label aviso)
-        {
-            try
-            {
-                var pasta = mesa != null && Directory.Exists(mesa) ? mesa : Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-                var a = Path.Combine(pasta, "diagnostico_ittokkiboost_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".txt");
-                File.WriteAllText(a, relatorio, new UTF8Encoding(true));
-                aviso.ForeColor = Cor.Verde; aviso.Text = "Salvo na Área de Trabalho: " + Path.GetFileName(a);
-            }
-            catch (Exception e) { aviso.ForeColor = Cor.Aviso; aviso.Text = "Não deu para salvar: " + e.Message; }
+            MessageBox.Show(this, "Vai no envio:\n\n- peças, BIOS, monitor e drivers\n- versão e configurações do Windows\n- plano de energia, serviços e tarefas agendadas\n- programas e jogos instalados, e o que abre com o Windows\n- configuração gráfica do Fortnite, Valorant e CS2, se existirem\n- placa de rede, DNS e teste de ping\n- erros e travamentos dos últimos 14 dias\n- o que você escreveu nesta tela\n\nNão vai: senhas, arquivos pessoais, conversas ou navegador. O nome de usuário, o nome do PC, e-mails e o endereço do roteador são trocados por marcadores.\n\nO relatório completo é técnico e não aparece aqui. Se quiser uma cópia, peça pelo WhatsApp ou Instagram informando a sua chave.", "O que é enviado", MessageBoxButtons.OK, MessageBoxIcon.None);
         }
 
         string Enviar()
@@ -341,32 +357,35 @@ namespace Ittokkiboost
                 var js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
                 var corpo = Encoding.UTF8.GetBytes(js.Serialize(new Dictionary<string, object> {
                     { "app", "diagnostico" }, { "versao", Programa.Versao }, { "codigo", id }, { "nome", vNome }, { "contato", vContato }, { "jogo", vJogo }, { "queixa", vQueixa },
-                    { "autorizado", true }, { "maior_ou_responsavel", true }, { "aviso", "2026-12-17" }, { "autorizado_em", DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ") },
+                    { "autorizado", true }, { "maior_ou_responsavel", true }, { "aviso", "2026-12-17.2" }, { "melhorar", vMelhorar }, { "autorizado_em", DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ") },
                     { "relatorio", Convert.ToBase64String(new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(relatorio)).ToArray()) }, { "dados", dados } }));
                 var r = (HttpWebRequest)WebRequest.Create(Programa.Base + "/api/diagnostico");
                 r.Method = "POST"; r.ContentType = "application/json; charset=utf-8"; r.Timeout = 45000; r.UserAgent = "DiagnosticoIttokkiboost/" + Programa.Versao; r.ContentLength = corpo.Length;
                 using (var s = r.GetRequestStream()) s.Write(corpo, 0, corpo.Length);
-                using (var x = (HttpWebResponse)r.GetResponse()) return (int)x.StatusCode < 300 ? null : "O envio não foi concluído. Salve no PC e mande pelo WhatsApp.";
+                using (var x = (HttpWebResponse)r.GetResponse()) return (int)x.StatusCode < 300 ? null : "O envio não foi concluído. Tente de novo em alguns minutos.";
             }
             catch (WebException e)
             {
                 var h = e.Response as HttpWebResponse;
                 if (h != null && (int)h.StatusCode == 429) return "Muitos envios seguidos. Espere alguns minutos e tente de novo.";
-                return h == null ? "Sem conexão com o site. Confira a internet, ou salve no PC e mande pelo WhatsApp." : "O site não aceitou o envio. Salve no PC e mande pelo WhatsApp.";
+                return h == null ? "Sem conexão com o site. Confira a internet e tente de novo." : "O site não aceitou o envio. Tente de novo em alguns minutos.";
             }
-            catch (Exception) { return "O envio não foi concluído. Salve no PC e mande pelo WhatsApp."; }
+            catch (Exception) { return "O envio não foi concluído. Tente de novo em alguns minutos."; }
         }
 
         void Enviado()
         {
-            Nova();
-            Rotulo("Diagnóstico enviado", 14, 22, Cor.Verde, true);
-            Rotulo("Código: " + id, 72, 13, null, true);
-            Rotulo("A resposta vai para " + vContato + ". Se quiser apagar o que enviou, é só chamar e informar esse código.", 114, 11, Cor.Suave);
-            Rotulo("Nada foi instalado. Para remover o aplicativo, basta apagar o arquivo que você baixou.", 176, 11, Cor.Suave);
-            var aviso = Rotulo("", 396, 10, Cor.Verde, false, L, W, 40);
-            Acao("Fechar", true, L, 330, 160, (s, e) => Close());
-            Acao("Salvar uma cópia", false, L + 176, 330, 200, (s, e) => Salvar(aviso));
+            Nova(); var msg = "Oi! Fiz o diagnóstico do meu PC. Minha chave é " + id + ".";
+            Rotulo("Relatório enviado", 4, 20, null, true);
+            Rotulo("A sua chave", 58, 10.5f, Cor.Suave);
+            Rotulo(id, 78, 30, Cor.Verde, true, L, W, 58);
+            Rotulo("Chame a ITTOKKIBOOST e mande essa chave. Com ela a gente abre o seu relatório, conversa com você e entende melhor o seu problema.", 150, 11, Cor.Suave);
+            var aviso = Rotulo("", 268, 10, Cor.Verde, false, L, W, 28);
+            Acao("Chamar no WhatsApp", true, L, 214, 220, (s, e) => Abrir("https://wa.me/555195376142?text=" + Uri.EscapeDataString(msg)));
+            Acao("Abrir o Instagram", false, L + 236, 214, 190, (s, e) => Abrir("https://www.instagram.com/ittokkiboost/"));
+            Acao("Copiar a chave", false, L + 442, 214, 170, (s, e) => { try { Clipboard.SetText(id); aviso.Text = "Chave copiada."; } catch { aviso.Text = "Não deu para copiar. Anote a chave."; } });
+            Rotulo("Nada foi instalado. Para remover o aplicativo, apague o arquivo que você baixou. Para apagar o que enviou, ou pedir uma cópia, é só informar a chave.", 330, 10, Cor.Suave);
+            Acao("Fechar", false, L, 446, 140, (s, e) => Close());
             Mostrar();
         }
 

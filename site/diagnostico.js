@@ -49,20 +49,20 @@ const pagina = (titulo, desc, corpo, indexar) => `<!DOCTYPE html><html lang="pt-
 ${corpo}
 <footer><div class="wrap"><span>© 2026 ITTOKKI BOOST</span><span><a href="/privacidade">Aviso de privacidade</a></span><span><a href="https://wa.me/555195376142" target="_blank" rel="noopener">WhatsApp: (51) 9537-6142</a></span></div></footer></body></html>`;
 
-const download = (info, pub) => pagina('Diagnóstico grátis do seu PC | ITTOKKI BOOST', 'Baixe o aplicativo, veja onde o seu PC perde desempenho e receba a análise da ITTOKKI BOOST. Só leitura, nada é alterado.', `
+const download = (info, pub) => pagina('Diagnóstico grátis do seu PC | ITTOKKI BOOST', 'Baixe o aplicativo, veja onde o seu PC perde desempenho e fale com a ITTOKKI BOOST. Só leitura, nada é alterado.', `
 <main><div class="wrap abre"><div><h1>Descubra o que trava o seu PC.</h1>
-<p class="lead">Um aplicativo que lê peças, Windows, drivers, energia e rede em cerca de 2 minutos. Você vê o relatório e, se autorizar, a gente analisa e responde.</p>
+<p class="lead">Um aplicativo que lê o seu PC em poucos minutos e já mostra ajustes técnicos na hora. Se você autorizar, o relatório completo vai para a gente analisar com você.</p>
 <div class="baixa"><a class="btn" href="/baixar/${EXE}">Baixar o diagnóstico grátis</a>
 <p class="dados">Windows 10 e 11 · ${Math.ceil((info.tamanho || 0) / 1024)} KB · versão ${esc(info.versao)} · sem instalação</p>
 <p class="cel" id="cel">Você está no celular. Abra esta página no PC que vai ser analisado.</p></div></div>
 <div class="janela" aria-hidden="true"><b>Lendo o seu PC</b><div class="p">Placa de vídeo, driver e tela</div><div class="trilho"><i></i></div><div class="pc">72%</div>
-<ul><li><span>Memória</span><span>1 pente de 8 GB</span></li><li><span>Monitor</span><span>60 de 144 Hz</span></li><li><span>Re-Size BAR</span><span>desligado</span></li></ul><p class="ex">Exemplo ilustrativo</p></div></div>
+<ul><li><span>Processador</span><span>conferido</span></li><li><span>Memória</span><span>conferida</span></li><li><span>Placa de vídeo</span><span>conferindo</span></li></ul><p class="ex">Imagem do aplicativo. O seu resultado aparece nele, depois de rodar.</p></div></div>
 <section><div class="wrap"><h2>Como funciona</h2><ol class="passos">
 <li><div><b>Baixe e abra no PC</b><span>Feche os jogos antes. O Windows pede permissão de administrador, necessária para ler BIOS, TPM e energia.</span></div></li>
-<li><div><b>Espere cerca de 2 minutos</b><span>Se quiser, faça também o teste com o jogo aberto, que leva mais 3 minutos.</span></div></li>
-<li><div><b>Leia o relatório e decida</b><span>Nada sai do seu PC sem você marcar a autorização e clicar em enviar. Dá para só salvar o arquivo.</span></div></li>
-<li><div><b>Receba a resposta</b><span>A análise chega no Instagram ou WhatsApp que você informar.</span></div></li></ol></div></section>
-<section><div class="wrap duas"><div><h3>O que ele lê</h3><ul><li>Processador, memória, placa de vídeo, discos, placa-mãe e monitor</li><li>Configurações do Windows ligadas a desempenho e segurança</li><li>Programas, jogos, serviços e o que abre junto com o Windows</li><li>Erros e travamentos dos últimos 14 dias, rede e ping</li></ul></div>
+<li><div><b>Espere alguns minutos</b><span>Se quiser, faça também o teste com o jogo aberto, que leva mais 3 minutos.</span></div></li>
+<li><div><b>Veja o que ele encontrou</b><span>O aplicativo mostra alguns ajustes técnicos do seu PC e quantos pontos mais ele achou.</span></div></li>
+<li><div><b>Envie e pegue a sua chave</b><span>Nada sai do seu PC sem você autorizar. Mande a chave no WhatsApp ou Instagram e a gente olha o seu caso.</span></div></li></ol></div></section>
+<section><div class="wrap duas"><div><h3>O que ele lê</h3><ul><li>Processador, memória, placa de vídeo, discos, placa-mãe e monitor</li><li>Mais de 120 ajustes do Windows, comparados com o padrão</li><li>Plano de energia completo, latência e interrupções</li><li>Serviços, tarefas, drivers e o que abre junto com o Windows</li><li>Jogos instalados e a configuração gráfica deles</li><li>Rede, ping, erros e travamentos dos últimos 14 dias</li></ul></div>
 <div class="nao"><h3>O que ele não faz</h3><ul><li>Não muda, não instala e não apaga nada</li><li>Não lê senhas, arquivos pessoais, conversas nem navegador</li><li>Não toca nos arquivos do jogo nem no anti-cheat</li><li>Não fica rodando depois que você fecha</li></ul></div></div></section>
 <section><div class="wrap aviso"><h2>O Windows mostrou um aviso?</h2>
 <p>É esperado. O aplicativo é novo e ainda não tem assinatura digital paga, então o SmartScreen pode dizer que não reconhece o editor. <strong>Só siga em frente se você baixou por este site.</strong> Nesse caso, clique em Mais informações e em Executar assim mesmo.</p>
@@ -72,27 +72,27 @@ const download = (info, pub) => pagina('Diagnóstico grátis do seu PC | ITTOKKI
 const PRIVACIDADE = pagina('Aviso de privacidade | ITTOKKI BOOST', 'O que o diagnóstico coleta, para que serve, por quanto tempo fica guardado e como pedir para apagar.', `
 <main class="wrap"><div class="texto"><h1>Aviso de privacidade</h1><p style="margin-top:16px">Vale para o aplicativo Diagnóstico ITTOKKIBOOST. Atualizado em 17 de dezembro de 2026.</p>
 <h2>Quem cuida dos seus dados</h2><p>A ITTOKKI BOOST, serviço de otimização de PC. Contato: WhatsApp (51) 9537-6142 ou Instagram <a href="https://www.instagram.com/ittokkiboost/" target="_blank" rel="noopener">@ittokkiboost</a>.</p>
-<h2>O que é enviado</h2><p>Só o que você autorizar na última tela do aplicativo:</p><ul><li>o relatório técnico: peças, versão do Windows, drivers, configurações, serviços, programas e jogos instalados, itens de inicialização, erros dos últimos 14 dias e teste de rede;</li><li>o nome ou apelido, o contato, o jogo e a queixa que você escrever.</li></ul>
-<p>Antes de mostrar o relatório, o aplicativo troca por marcadores o nome de usuário, o nome do PC, o código da conta, e-mails e o endereço do roteador. Você pode ler tudo antes de decidir. Se não autorizar, nada é enviado.</p>
-<h2>Para que serve</h2><p>Para analisar o seu PC e responder você. Seus dados não são vendidos nem usados em anúncios. A base é o seu consentimento, e recusar não impede você de salvar o relatório no seu PC.</p>
+<h2>O que é enviado</h2><p>Só o que você autorizar na última tela do aplicativo:</p><ul><li>o relatório técnico: peças, versão do Windows, drivers, configurações, plano de energia, serviços, tarefas, programas e jogos instalados, configuração gráfica de jogos, itens de inicialização, erros dos últimos 14 dias e teste de rede;</li><li>o nome ou apelido, o contato, o jogo e a queixa que você escrever.</li></ul>
+<p>Antes de mostrar o relatório, o aplicativo troca por marcadores o nome de usuário, o nome do PC, o código da conta, e-mails e o endereço do roteador. O relatório completo é técnico e não aparece no aplicativo: lá você vê um resumo e a lista do que vai no envio. Se quiser uma cópia, peça informando a sua chave. Se não autorizar, nada é enviado.</p>
+<h2>Para que serve</h2><p>Para analisar o seu PC e responder você. Seus dados não são vendidos nem usados em anúncios. A base é o seu consentimento, e recusar não impede você de usar o aplicativo e ver o resumo.</p><p>Se você marcar a opção separada, os dados técnicos, sem o seu nome, contato e chave, também podem ser usados para melhorar os diagnósticos e criar programas da ITTOKKI BOOST, inclusive com inteligência artificial. Essa opção não é obrigatória e não muda o atendimento.</p>
 <h2>Quem mais tem acesso</h2><p>Fornecedores que fazem o serviço funcionar: Cloudflare (site), Resend (entrega do e-mail), Google (caixa de e-mail) e ferramentas de terceiros usadas na análise técnica do relatório. Alguns ficam fora do Brasil.</p>
-<h2>Por quanto tempo</h2><p>Até 90 dias depois do envio, ou menos se você pedir para apagar. Se você contratar o serviço, o relatório fica guardado enquanto durar o atendimento.</p>
-<h2>Seus direitos</h2><p>Você pode pedir acesso, correção ou exclusão e retirar a autorização quando quiser. Mande o código que aparece no fim do envio para o nosso WhatsApp ou Instagram. Você também pode recorrer à Autoridade Nacional de Proteção de Dados (ANPD).</p>
+<h2>Por quanto tempo</h2><p>Até 90 dias depois do envio, ou menos se você pedir para apagar. Se você contratar o serviço, o relatório fica guardado enquanto durar o atendimento. Os dados técnicos sem identificação, quando você permitiu esse uso, podem ficar por mais tempo.</p>
+<h2>Seus direitos</h2><p>Você pode pedir acesso, correção ou exclusão e retirar a autorização quando quiser. Mande a chave que aparece no fim do envio para o nosso WhatsApp ou Instagram. Você também pode recorrer à Autoridade Nacional de Proteção de Dados (ANPD).</p>
 <h2>Menores de 18 anos</h2><p>Peça para um responsável ler este aviso e autorizar o envio junto com você.</p></div></main>`, true);
 
 async function enviarEmail(env, p) {
   if (!env.RESEND_API_KEY || !env.EMAIL_DESTINO) return false;
-  let ficha = [];
-  try { const d = JSON.parse(p.dados); if (Array.isArray(d.ficha)) ficha = d.ficha.filter(Array.isArray).slice(0, 40); } catch {}
+  let ficha = [], achados = [];
+  try { const d = JSON.parse(p.dados); if (Array.isArray(d.ficha)) ficha = d.ficha.filter(Array.isArray).slice(0, 40); if (Array.isArray(d.achados)) achados = d.achados.filter(Array.isArray).slice(0, 40).map(x => ['[' + txt(x[0], 12) + '] ' + txt(x[1], 80), txt(x[2], 300)]); } catch {}
   const pc = n => { const f = ficha.find(x => x[0] === n); return f ? txt(f[1], 60).split(' | ')[0] : ''; };
   const linha = (a, b) => `<tr><td style="padding:7px 14px 7px 0;color:#5d6476;vertical-align:top;white-space:nowrap">${esc(a)}</td><td style="padding:7px 0;color:#11141c">${esc(b)}</td></tr>`;
-  const base = [['Nome', p.nome], ['Contato', p.contato], ['Jogo', p.jogo], ['Queixa', p.queixa || 'não informou'], ['Código', p.codigo], ['Recebido em', p.recebido], ['Autorizado em', p.autorizado_em]];
+  const base = [['Nome', p.nome], ['Contato', p.contato], ['Jogo', p.jogo], ['Queixa', p.queixa || 'não informou'], ['Chave', p.codigo], ['Pode usar para melhorar o programa', p.melhorar ? 'Sim' : 'Não'], ['Recebido em', p.recebido], ['Autorizado em', p.autorizado_em]];
   const nome = 'diagnostico_' + p.codigo;
   const corpo = {
     from: 'Diagnóstico ITTOKKIBOOST <onboarding@resend.dev>', to: [env.EMAIL_DESTINO],
-    subject: txt('Diagnóstico: ' + p.nome + (pc('Placa de vídeo') ? ' | ' + pc('Placa de vídeo') : '') + (p.jogo ? ' | ' + p.jogo : ''), 180),
-    html: `<div style="font-family:Arial,sans-serif;font-size:15px;max-width:680px"><h2 style="margin:0 0 12px">Novo diagnóstico</h2><table style="border-collapse:collapse">${base.map(x => linha(x[0], x[1])).join('')}</table><h3 style="margin:24px 0 8px">O PC</h3><table style="border-collapse:collapse">${ficha.map(x => linha(txt(x[0], 60), txt(x[1], 300))).join('')}</table><p style="color:#5d6476;margin-top:20px">O relatório completo e os dados estão nos anexos.</p></div>`,
-    text: base.concat(ficha).map(x => txt(x[0], 60) + ': ' + txt(x[1], 300)).join('\n'),
+    subject: txt('Diagnóstico ' + p.codigo + ': ' + p.nome + (pc('Placa de vídeo') ? ' | ' + pc('Placa de vídeo') : '') + (p.jogo ? ' | ' + p.jogo : ''), 180),
+    html: `<div style="font-family:Arial,sans-serif;font-size:15px;max-width:680px"><h2 style="margin:0 0 12px">Novo diagnóstico</h2><table style="border-collapse:collapse">${base.map(x => linha(x[0], x[1])).join('')}</table><h3 style="margin:24px 0 8px">O PC</h3><table style="border-collapse:collapse">${ficha.map(x => linha(txt(x[0], 60), txt(x[1], 300))).join('')}</table>${achados.length ? `<h3 style="margin:24px 0 8px">O que foi encontrado</h3>${achados.map(x => `<p style="margin:0 0 10px;color:#11141c"><b>${esc(x[0])}</b><br>${esc(x[1])}</p>`).join('')}` : ''}<p style="color:#5d6476;margin-top:20px">O relatório completo e os dados estão nos anexos.</p></div>`,
+    text: base.concat(ficha, achados).map(x => txt(x[0], 60) + ': ' + txt(x[1], 300)).join('\n'),
     attachments: [{ filename: nome + '.txt', content: p.relatorio }, { filename: nome + '.json', content: b64(p.dados) }]
   };
   const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json', 'idempotency-key': p.codigo + '-' + p.recebido.replace(/\D/g, '') }, body: JSON.stringify(corpo) });
@@ -111,7 +111,7 @@ async function receber(q, env, ctx) {
   const t = await q.text(); if (t.length > MAX) return json({ ok: false, erro: 'grande' }, 413);
   let d; try { d = JSON.parse(t); } catch { return json({ ok: false, erro: 'formato' }, 400); }
   if (!d || d.app !== 'diagnostico' || d.autorizado !== true || d.maior_ou_responsavel !== true) return json({ ok: false, erro: 'autorizacao' }, 400);
-  const p = { codigo: txt(d.codigo, 8).toUpperCase(), nome: txt(d.nome, 60), contato: txt(d.contato, 80), jogo: txt(d.jogo, 60), queixa: txt(d.queixa, 300), versao: txt(d.versao, 12), aviso: txt(d.aviso, 12), autorizado_em: txt(d.autorizado_em, 24), recebido: new Date().toISOString(), relatorio: d.relatorio, dados: d.dados };
+  const p = { codigo: txt(d.codigo, 8).toUpperCase(), nome: txt(d.nome, 60), contato: txt(d.contato, 80), jogo: txt(d.jogo, 60), queixa: txt(d.queixa, 300), versao: txt(d.versao, 12), aviso: txt(d.aviso, 12), melhorar: d.melhorar === true, autorizado_em: txt(d.autorizado_em, 24), recebido: new Date().toISOString(), relatorio: d.relatorio, dados: d.dados };
   if (!/^[0-9A-F]{8}$/.test(p.codigo) || !p.nome || p.contato.length < 4 || typeof p.relatorio !== 'string' || typeof p.dados !== 'string' || p.relatorio.length < 500 || !/^[A-Za-z0-9+/=]+$/.test(p.relatorio)) return json({ ok: false, erro: 'dados' }, 400);
   const chave = 'fila:' + p.recebido + ':' + p.codigo;
   await env.KV.put(chave, JSON.stringify(p), { expirationTtl: 30 * DIA });

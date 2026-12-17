@@ -306,7 +306,7 @@ footer{border-top:1px solid var(--line);padding:40px 0;color:var(--dim);font-siz
       <span class="badge"><span class="dot"></span>Agenda aberta \xB7 atendimento 100% remoto</span>
       <h1>Seu PC pode<br>entregar <span class="stroke">muito</span><br><span class="acc">mais.</span></h1>
       <!--D--><div class="diag">
-        <div><b>Diagnóstico grátis do seu PC</b><p>Um aplicativo mostra onde ele perde desempenho, em cerca de 2 minutos. Só lê, não muda nada.</p></div>
+        <div><b>Diagnóstico grátis do seu PC</b><p>Um aplicativo mostra onde ele perde desempenho, em poucos minutos. Só lê, não muda nada.</p></div>
         <a class="btn btn-acc" href="/diagnostico">Fazer o diagnóstico</a>
       </div><!--/D-->
       <p class="lead">Otimiza\xE7\xE3o profissional de PC para jogos competitivos. Mais FPS est\xE1vel, menos stutter e menor input delay, com benchmark antes e depois para voc\xEA ver o resultado em n\xFAmeros.</p>

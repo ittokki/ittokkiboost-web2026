@@ -10,7 +10,7 @@ export function aplicar(src) {
         <a class="btn btn-ghost" href="#metricas">`);
   troca('<span class="acc">mais.</span></h1>\n', `<span class="acc">mais.</span></h1>
       <!--D--><div class="diag">
-        <div><b>Diagnóstico grátis do seu PC</b><p>Um aplicativo mostra onde ele perde desempenho, em cerca de 2 minutos. Só lê, não muda nada.</p></div>
+        <div><b>Diagnóstico grátis do seu PC</b><p>Um aplicativo mostra onde ele perde desempenho, em poucos minutos. Só lê, não muda nada.</p></div>
         <a class="btn btn-acc" href="/diagnostico">Fazer o diagnóstico</a>
       </div><!--/D-->
 `);

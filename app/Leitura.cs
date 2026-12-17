@@ -39,7 +39,7 @@ namespace Ittokkiboost
 
     class Nucleo { public int Logico, Fisico, Cache, Classe; }
 
-    class Leitura
+    partial class Leitura
     {
         public readonly StringBuilder Relatorio = new StringBuilder();
         public readonly Dictionary<string, object> Dados = new Dictionary<string, object>();
@@ -52,32 +52,37 @@ namespace Ittokkiboost
         readonly List<KeyValuePair<string, Action<StringBuilder>>> etapas = new List<KeyValuePair<string, Action<StringBuilder>>>();
         string tipoPC = "?";
         string gateway;
+        List<Placa> placasLidas = new List<Placa>(); List<Linha> telasLidas = new List<Linha>(), volumesLidos = new List<Linha>();
 
         public Leitura(string sidUsuario)
         {
             sid = sidUsuario;
             Admin = EhAdmin();
             Etapa("Resumo do PC", Resumo);
+            Etapa("Windows, atualizações e restauração", SistemaCompleto);
             Etapa("Segurança: Secure Boot, TPM, VBS, antivírus", Seguranca);
-            Etapa("Processador e núcleos", Processador);
-            Etapa("Plano de energia", Energia);
-            Etapa("Memória RAM e paginação", Memoria);
-            Etapa("Placa de vídeo, driver e tela", Video);
-            Etapa("MSI Mode (interrupções)", Msi);
+            Etapa("Processador, núcleos e afinidade", ProcessadorCompleto);
+            Etapa("Memória RAM e paginação", MemoriaCompleta);
+            Etapa("Placa de vídeo, driver e tela", VideoCompleto);
+            Etapa("Discos e SSD", ArmazenamentoCompleto);
+            Etapa("Plano de energia completo", EnergiaCompleta);
+            Etapa("Latência: temporizador, DPC e interrupções", Latencia);
+            Etapa("MSI Mode, prioridade e afinidade de dispositivos", Interrupcoes);
             Etapa("Configuração de boot", Boot);
-            Etapa("Armazenamento e SSD", Armazenamento);
-            Etapa("Registro: latência, mouse e teclado", RegistroLatencia);
-            Etapa("Registro: modo de jogo e políticas", RegistroPoliticas);
-            Etapa("Serviços do Windows", Servicos);
-            Etapa("Tarefas agendadas", Tarefas);
+            Etapa("Registro: atual e padrão do Windows", Ajustes);
+            Etapa("Serviços conferidos", ServicosConferidos);
+            Etapa("Tarefas agendadas", TarefasTodas);
+            Etapa("Drivers e dispositivos", Dispositivos);
             Etapa("Programas que iniciam com o Windows", Inicializacao);
-            Etapa("Apps da Microsoft Store", Loja);
-            Etapa("Programas instalados", Programas);
-            Etapa("Jogos e launchers", Jogos);
             Etapa("Processos em repouso", Processos);
-            Etapa("Placas de rede", Rede);
-            Etapa("TCP, DNS e ping", RedeTeste);
-            Etapa("Travamentos e erros (14 dias)", Travamentos);
+            Etapa("Jogos e launchers", Jogos);
+            Etapa("Configuração gráfica dos jogos", ConfigJogos);
+            Etapa("Placas de rede", RedeCompleta);
+            Etapa("TCP, DNS e ping", RedeTesteCompleto);
+            Etapa("Travamentos e erros (14 dias)", TravamentosCompleto);
+            Etapa("Todos os serviços do Windows", Servicos);
+            Etapa("Programas instalados", Programas);
+            Etapa("Apps da Microsoft Store", Loja);
         }
 
         void Etapa(string t, Action<StringBuilder> a) { etapas.Add(new KeyValuePair<string, Action<StringBuilder>>(t, a)); }
@@ -154,12 +159,14 @@ namespace Ittokkiboost
 
         static string SimNao(bool b) { return b ? "Sim" : "Não"; }
 
+        public static Func<string, string, string, List<Linha>> Simulador;
         public static List<Linha> Wmi(string ns, string classe, string campos = "*", string onde = null)
         {
+            if (Simulador != null) return Simulador(ns, classe, onde);
             var saida = new List<Linha>();
             var q = "SELECT " + campos + " FROM " + classe + (onde == null ? "" : " WHERE " + onde);
             var escopo = new ManagementScope(@"\\.\" + ns);
-            var opc = new EnumerationOptions { Timeout = TimeSpan.FromSeconds(40), ReturnImmediately = true, Rewindable = false };
+            var opc = new EnumerationOptions { Timeout = TimeSpan.FromSeconds(75), ReturnImmediately = true, Rewindable = false };
             using (var b = new ManagementObjectSearcher(escopo, new ObjectQuery(q), opc))
             using (var r = b.Get())
                 foreach (ManagementBaseObject o in r)
@@ -359,6 +366,7 @@ namespace Ittokkiboost
 
         void Item(StringBuilder sb, string nome, string valor)
         {
+            if (Regex.Replace(valor ?? "", @"[\s|/().,]|build|núcleos|threads", "").Length == 0) valor = "não deu para ler";
             Ficha.Add(new KeyValuePair<string, string>(nome, valor));
             sb.AppendLine(nome.PadRight(22) + valor);
         }
@@ -402,15 +410,26 @@ namespace Ittokkiboost
             Item(sb, "CPU híbrida (P/E)", nuc.Count == 0 ? "?" : hib ? "Sim" : "Não");
             Dados["cpu_hibrida"] = hib; Dados["cpu_blocos_cache"] = nuc.Select(x => x.Cache).Distinct().Count();
 
-            double total = Math.Round(cs.N("TotalPhysicalMemory") / 1073741824.0);
+            long kb = 0; try { if (!GetPhysicallyInstalledSystemMemory(out kb)) kb = 0; } catch { }
+            double soma = Math.Round(mem.Sum(m => m.N("Capacity")) / 1073741824.0), firmware = Math.Round(kb / 1048576.0), usa = Math.Round(cs.N("TotalPhysicalMemory") / 1073741824.0, 1);
+            double total = soma > 0 ? soma : firmware > 0 ? firmware : Math.Ceiling(usa);
             var tipo = mem.Select(m => (int)m.N("SMBIOSMemoryType")).FirstOrDefault();
             var nt = new Dictionary<int, string> { { 24, "DDR3" }, { 26, "DDR4" }, { 30, "LPDDR4" }, { 34, "DDR5" }, { 35, "LPDDR5" } };
-            var vel = string.Join(", ", mem.Select(m => m.T("ConfiguredClockSpeed") + " MHz").Distinct());
-            Item(sb, "Memória RAM", total + " GB " + (nt.ContainsKey(tipo) ? nt[tipo] : "") + " | " + mem.Count + " pente(s) | " + vel);
-            Item(sb, "Canais de memória", Canais(mem));
-            Dados["ram_gb"] = total; Dados["ram_pentes"] = mem.Count; Dados["ram_mhz"] = vel; Dados["ram_canais"] = Canais(mem);
+            foreach (var m in mem) { double a = m.N("ConfiguredClockSpeed"), b = m.N("Speed"); if (a > 0 && b > 0 && Math.Abs(b - 2 * a) <= b * 0.04) m["ConfiguredClockSpeed"] = b; }
+            var vel = string.Join(", ", mem.Where(m => m.N("ConfiguredClockSpeed") > 0).Select(m => m.T("ConfiguredClockSpeed") + " MHz").Distinct());
+            var pt = CultureInfo.GetCultureInfo("pt-BR");
+            var pentes = mem.Count == 0 ? "" : " (" + string.Join(" + ", mem.Select(m => Math.Round(m.N("Capacity") / 1073741824.0).ToString(pt))) + " GB, " + mem.Count + (mem.Count == 1 ? " pente)" : " pentes)");
+            Item(sb, "Memória instalada", total <= 0 ? "não deu para ler" : total.ToString(pt) + " GB " + (nt.ContainsKey(tipo) ? nt[tipo] : "") + pentes + (vel == "" ? "" : " | " + vel));
+            Item(sb, "RAM para o Windows", usa <= 0 ? "não deu para ler" : usa.ToString("0.#", pt) + " GB");
+            if (soma > 0 && firmware > 0 && soma != firmware) Item(sb, "Conferência da memória", "os pentes somam " + soma.ToString(pt) + " GB e a BIOS informa " + firmware.ToString(pt) + " GB");
+            Dados["ram_windows_gb"] = usa; Dados["ram_bios_gb"] = firmware; Dados["ram_soma_pentes_gb"] = soma;
+            int slots = (int)WmiOuVazio(CIM, "Win32_PhysicalMemoryArray", "MemoryDevices").Sum(x => x.N("MemoryDevices")); Dados["ram_slots"] = slots;
+            var canal = Canais(mem, slots, tipo); Item(sb, "Canais de memória", canal);
+            Dados["ram_gb"] = total; Dados["ram_pentes"] = mem.Count; Dados["ram_mhz"] = vel; Dados["ram_canais"] = canal;
 
-            var gp = Placas();
+            var gp = Placas(); placasLidas = gp;
+            double modulo = mem.Select(m => m.N("Speed")).DefaultIfEmpty(0).Min(); Dados["ram_mhz_modulo"] = modulo;
+            try { telasLidas = Telas(); } catch { }
             foreach (var g in gp) Item(sb, "Placa de vídeo", g.Nome + " | " + g.Tipo + " | " + g.VramGB.ToString("0.#", CultureInfo.GetCultureInfo("pt-BR")) + " GB | driver " + g.Driver + " (" + g.Data + ")");
             Dados["gpus"] = gp.Select(g => new Dictionary<string, object> { { "nome", g.Nome }, { "tipo", g.Tipo }, { "vram_gb", g.VramGB }, { "driver", g.Driver }, { "data", g.Data } }).ToList();
 
@@ -418,9 +437,9 @@ namespace Ittokkiboost
             var bat = WmiOuVazio(@"root\wmi", "BatteryStatus", "PowerOnline");
             var en = bat.Count == 0 ? "Sem bateria" : bat.Any(b => b.T("PowerOnline") == "Sim") ? "Notebook na tomada" : "Notebook NA BATERIA";
             Item(sb, "Energia", en); Dados["energia"] = en;
-            foreach (var t in Telas())
+            foreach (var t in telasLidas)
                 Item(sb, "Tela", t.T("Resolucao") + " a " + t.T("HzAtual") + " Hz (máximo " + t.T("HzMaximo") + " Hz) via " + t.T("Placa"));
-            Dados["telas"] = Telas().Select(t => new Dictionary<string, object> { { "resolucao", t.T("Resolucao") }, { "hz", t.N("HzAtual") }, { "hz_max", t.N("HzMaximo") }, { "via", t.T("Placa") } }).ToList();
+            Dados["telas"] = telasLidas.Select(t => new Dictionary<string, object> { { "resolucao", t.T("Resolucao") }, { "hz", t.N("HzAtual") }, { "hz_max", t.N("HzMaximo") }, { "via", t.T("Placa") } }).ToList();
             var mon = WmiOuVazio(@"root\wmi", "WmiMonitorID", "UserFriendlyName").Select(m =>
             {
                 object o; m.TryGetValue("UserFriendlyName", out o);
@@ -435,18 +454,21 @@ namespace Ittokkiboost
             try { return ManagementDateTimeConverter.ToDateTime(s).ToString(hora ? "dd/MM/yyyy HH:mm" : "dd/MM/yyyy"); } catch { return s; }
         }
 
-        static string Canais(List<Linha> mem)
+        static string Canais(List<Linha> mem, int slots, int tipo)
         {
-            if (mem.Count == 0) return "?";
-            if (mem.Count == 1) return "Single channel (1 pente)";
-            var caps = mem.Select(m => Math.Round(m.N("Capacity") / 1073741824.0)).ToList();
-            var locais = mem.Select(m => (m.T("DeviceLocator") + " " + m.T("BankLabel")).ToUpperInvariant()).ToList();
-            var canais = locais.Select(l => Regex.Match(l, @"CHANNEL\s*([A-H])|DIMM[_ ]?([A-H])\d?|\b([A-H])\d\b")).Where(m => m.Success)
-                .Select(m => m.Groups.Cast<Group>().Skip(1).First(g => g.Success).Value).Distinct().Count();
-            var desc = string.Join(" + ", caps) + " GB";
-            if (caps.Distinct().Count() > 1) return "Misto (" + desc + ")" + (canais == 1 ? ", todos no mesmo canal" : "");
-            if (canais == 1) return "Single channel (" + desc + " no mesmo canal)";
-            return (canais >= 2 ? "Dual channel (" : "Provável dual channel (") + desc + ")";
+            if (mem.Count == 0) return "não deu para ler";
+            var caps = mem.Select(m => Math.Round(m.N("Capacity") / 1073741824.0)).ToList(); var desc = string.Join(" + ", caps) + " GB";
+            if (tipo == 27 || tipo == 28 || tipo == 29 || tipo == 30 || tipo == 35) return "Memória soldada (" + desc + "), canais não confirmados";
+            if (mem.Count == 1) return "Single channel (1 pente de " + caps[0] + " GB)";
+            var locais = mem.Select(m =>
+            {
+                var l = (m.T("DeviceLocator") + " " + m.T("BankLabel")).ToUpperInvariant(); var c = Regex.Match(l, @"CHANNEL[\s_-]*([A-H0-9])|DIMM[_ ]?([A-H])\d?|\b([A-H])\d\b"); if (!c.Success) return null;
+                return Regex.Match(l, @"CONTROLLER\s*\d").Value + c.Groups.Cast<Group>().Skip(1).First(g => g.Success).Value;
+            }).ToList();
+            int canais = locais.Any(x => x == null) ? 0 : locais.Distinct().Count(); bool mesmo = canais == 1 && slots >= 4;
+            if (caps.Distinct().Count() > 1) return "Misto (" + desc + ")" + (mesmo ? ", todos no mesmo canal" : "");
+            if (mesmo) return "Single channel (" + desc + " no mesmo canal)";
+            return (canais >= 2 || slots == 2 ? "Dual channel (" : "Provável dual channel (") + desc + ")";
         }
 
         static bool ModoUefi()
@@ -535,21 +557,6 @@ namespace Ittokkiboost
             Chave(sb, @"HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl");
         }
 
-        void Energia(StringBuilder sb)
-        {
-            var plano = Comando("powercfg.exe", "/getactivescheme");
-            sb.AppendLine(plano); sb.AppendLine(Comando("powercfg.exe", "/list"));
-            Dados["plano_energia"] = Regex.Match(plano, @"\(([^()]*)\)\s*$").Groups[1].Value;
-            sb.AppendLine("Modo de energia na tomada: " + Texto(Valor(@"HKLM\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes", "ActiveOverlayAcPowerScheme")));
-            sb.AppendLine(Comando("powercfg.exe", "/a"));
-            sb.AppendLine("--- Processador ---"); sb.AppendLine(Comando("powercfg.exe", "/qh scheme_current SUB_PROCESSOR"));
-            sb.AppendLine("--- PCI Express ---"); sb.AppendLine(Comando("powercfg.exe", "/qh scheme_current SUB_PCIEXPRESS"));
-            sb.AppendLine("--- USB ---"); sb.AppendLine(Comando("powercfg.exe", "/qh scheme_current 2a737441-1930-4402-8d77-b2bebba308a3"));
-            Chave(sb, @"HKLM\SYSTEM\CurrentControlSet\Control\Power");
-            Chave(sb, @"HKLM\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling");
-            Chave(sb, @"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power");
-        }
-
         void Memoria(StringBuilder sb)
         {
             var m = Wmi(CIM, "Win32_PhysicalMemory");
@@ -599,22 +606,13 @@ namespace Ittokkiboost
                 sb.AppendLine("Temperatura ACPI (aproximada, pode não ser a CPU): " + (t.N("CurrentTemperature") / 10 - 273.15).ToString("0.0") + " °C");
         }
 
-        void Msi(StringBuilder sb)
+        void Boot(StringBuilder sb)
         {
-            var r = new List<Linha>();
-            foreach (var d in Wmi(CIM, "Win32_PnPEntity", "Name,PNPClass,DeviceID", "DeviceID LIKE 'PCI%'"))
-            {
-                var c = @"HKLM\SYSTEM\CurrentControlSet\Enum\" + d.T("DeviceID") + @"\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties";
-                var v = Texto(Valor(c, "MSISupported"));
-                d["Dispositivo"] = d.T("Name"); d["Classe"] = d.T("PNPClass");
-                d["MSI"] = v == "1" ? "Sim" : v == "0" ? "Não" : "Padrão";
-                d["Limite"] = Texto(Valor(c, "MessageNumberLimit"));
-                r.Add(d);
-            }
-            Tabela(sb, r.OrderBy(x => x.T("Classe")).ThenBy(x => x.T("Dispositivo")), "Classe", "Dispositivo", "MSI", "Limite");
+            var b = Comando("bcdedit.exe", "/enum {current}"); sb.AppendLine(b);
+            var f = Regex.Matches(b, @"^(useplatformclock|useplatformtick|disabledynamictick|tscsyncpolicy|usefirmwarepcisettings|hypervisorlaunchtype|x2apicpolicy|truncatememory|removememory|numproc)\s+(\S+)", RegexOptions.Multiline | RegexOptions.IgnoreCase).Cast<Match>().ToList();
+            sb.AppendLine("Ajustes de relógio e virtualização presentes: " + (f.Count == 0 ? "nenhum" : string.Join(", ", f.Select(x => x.Groups[1].Value + " = " + x.Groups[2].Value))));
+            Dados["boot_forcado"] = string.Join(", ", f.Where(x => Regex.IsMatch(x.Groups[1].Value, "useplatform|disabledynamictick", RegexOptions.IgnoreCase) && Regex.IsMatch(x.Groups[2].Value, "yes|sim", RegexOptions.IgnoreCase)).Select(x => x.Groups[1].Value));
         }
-
-        void Boot(StringBuilder sb) { sb.AppendLine(Comando("bcdedit.exe", "/enum {current}")); }
 
         void Armazenamento(StringBuilder sb)
         {
@@ -634,57 +632,17 @@ namespace Ittokkiboost
                 vols.Add(l);
             }
             Tabela(sb, vols, "Letra", "LivreGB", "TotalGB", "Disco");
+            volumesLidos = vols;
             Dados["volumes"] = vols.Select(l => new Dictionary<string, object> { { "letra", l.T("Letra") }, { "livre_gb", l.N("LivreGB") }, { "total_gb", l.N("TotalGB") }, { "disco", l.T("Disco") } }).ToList();
             sb.AppendLine(Comando("fsutil.exe", "behavior query DisableDeleteNotify"));
             Chave(sb, @"HKLM\SYSTEM\CurrentControlSet\Control\FileSystem");
         }
 
-        void RegistroLatencia(StringBuilder sb)
-        {
-            foreach (var c in new[] {
-                @"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile",
-                @"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games",
-                @"HKLM\SYSTEM\CurrentControlSet\Services\mouclass\Parameters",
-                @"HKLM\SYSTEM\CurrentControlSet\Services\kbdclass\Parameters",
-                @"HKCU\Control Panel\Mouse", @"HKCU\Control Panel\Accessibility\StickyKeys" }) Chave(sb, c);
-            foreach (var n in new[] { "MenuShowDelay", "HungAppTimeout", "WaitToKillAppTimeout", "AutoEndTasks", "UserPreferencesMask" })
-                sb.AppendLine(@"HKCU\Control Panel\Desktop | " + n + " = " + Texto(Valor(@"HKCU\Control Panel\Desktop", n)));
-            Dados["aceleracao_mouse"] = Texto(Valor(@"HKCU\Control Panel\Mouse", "MouseSpeed")) != "0";
-        }
-
-        void RegistroPoliticas(StringBuilder sb)
-        {
-            foreach (var c in new[] {
-                @"HKCU\Software\Microsoft\GameBar", @"HKCU\System\GameConfigStore",
-                @"HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR", @"HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR",
-                @"HKCU\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo",
-                @"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
-                @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects",
-                @"HKCU\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications",
-                @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection",
-                @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization",
-                @"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
-                @"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU",
-                @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search",
-                @"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender",
-                @"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection" }) Chave(sb, c);
-        }
-
         void Servicos(StringBuilder sb)
         {
-            var s = Wmi(CIM, "Win32_Service", "Name,StartMode,State,DisplayName").OrderBy(x => x.T("Name")).ToList();
+            var s = ListaServicos().OrderBy(x => x.T("Name")).ToList();
             Tabela(sb, s, "Name", "StartMode", "State", "DisplayName");
             Dados["servicos_desativados"] = s.Where(x => x.T("StartMode") == "Disabled").Select(x => x.T("Name")).ToList();
-        }
-
-        void Tarefas(StringBuilder sb)
-        {
-            var t = Wmi(@"root\Microsoft\Windows\TaskScheduler", "MSFT_ScheduledTask", "TaskPath,TaskName,State");
-            foreach (var x in t) { var e = x.T("State"); x["Estado"] = e == "1" ? "Desativada" : e == "3" ? "Pronta" : e == "4" ? "Rodando" : e; }
-            var alvo = new Regex(@"^\\Microsoft\\Windows\\(Application Experience|Customer Experience|Feedback|DiskDiagnostic|PI|Maps|Maintenance|Defrag|SystemRestore|Power Efficiency|Diagnosis)");
-            Tabela(sb, t.Where(x => alvo.IsMatch(x.T("TaskPath"))).OrderBy(x => x.T("TaskPath")), "TaskPath", "TaskName", "Estado");
-            sb.AppendLine("--- De outros programas ---");
-            Tabela(sb, t.Where(x => !x.T("TaskPath").StartsWith(@"\Microsoft\")).OrderBy(x => x.T("TaskName")), "TaskPath", "TaskName", "Estado");
         }
 
         void Inicializacao(StringBuilder sb)
@@ -704,6 +662,15 @@ namespace Ittokkiboost
                         l["Comando"] = Texto(k.GetValue(n));
                         r.Add(l);
                     }
+                }
+            }
+            foreach (var par in new[] { PastaUsuario("APPDATA") + @"\Microsoft\Windows\Start Menu\Programs\Startup|HKCU", Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup) + "|HKLM" })
+            {
+                var x = par.Split('|'); if (!Directory.Exists(x[0])) continue;
+                foreach (var a in Directory.GetFiles(x[0]).Where(f => !f.EndsWith("desktop.ini", StringComparison.OrdinalIgnoreCase)))
+                {
+                    var ap = Valor(x[1] + @"\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder", Path.GetFileName(a)) as byte[];
+                    var l = new Linha(); l["Nome"] = Path.GetFileNameWithoutExtension(a); l["Ligado"] = ap == null || ap.Length == 0 || (ap[0] & 1) == 0; l["Comando"] = "pasta Inicializar"; r.Add(l);
                 }
             }
             Tabela(sb, r.OrderBy(l => l.T("Nome")), "Nome", "Ligado", "Comando");
@@ -781,6 +748,7 @@ namespace Ittokkiboost
                 if (Directory.Exists(d)) foreach (var s in Directory.GetDirectories(d).Select(Path.GetFileName)) { nomes.Add(s); sb.AppendLine("  " + s + "   [" + v.Name.Substring(0, 2) + "]"); }
             }
             Dados["jogos"] = nomes.Distinct().ToList();
+            Dados["aceleracao_mouse"] = A("Mouse|MouseSpeed") != "0" && A("Mouse|MouseSpeed") != "ausente";
         }
 
         void Processos(StringBuilder sb)
@@ -790,6 +758,7 @@ namespace Ittokkiboost
             sb.AppendLine("Processos abertos: " + qtd); sb.AppendLine("RAM em uso: " + uso + " GB");
             Dados["processos"] = qtd; Dados["ram_em_uso_gb"] = uso;
             var p = ProcessosPerf();
+            Dados["processos_pesados"] = p.Where(x => x.N("CPU") >= 10 && !Regex.IsMatch(x.T("Name"), "^(System|WmiPrvSE|Diagnostico|svchost|MsMpEng|dwm|Registry|Memory Compression|TiWorker|TrustedInstaller|explorer|csrss)", RegexOptions.IgnoreCase)).OrderByDescending(x => x.N("CPU")).Take(4).Select(x => x.T("Name") + " (" + x.T("CPU") + "% de um núcleo)").ToList();
             sb.AppendLine("--- 20 que mais usam CPU (% de um núcleo) ---");
             Tabela(sb, p.OrderByDescending(x => x.N("CPU")).Take(20), "Name", "CPU", "RAM_MB");
             sb.AppendLine("--- 20 que mais usam RAM ---");
@@ -859,7 +828,7 @@ namespace Ittokkiboost
             using (var p = new Ping())
                 for (int i = 0; i < 30; i++) { try { var r = p.Send(alvo, 1000); if (r.Status == IPStatus.Success) t.Add(r.RoundtripTime); } catch { } Thread.Sleep(150); }
             if (t.Count == 0) return nome + ": sem resposta";
-            return nome + ": recebidos " + t.Count + "/30 | média " + t.Average().ToString("0.0") + " ms | mín " + t.Min() + " ms | máx " + t.Max() + " ms";
+            return nome + ": recebidos " + t.Count + "/30 | média " + t.Average().ToString("0.0") + " ms | mín " + t.Min() + " ms | máx " + t.Max() + " ms | variação " + (t.Count < 2 ? 0 : t.Zip(t.Skip(1), (a, b) => Math.Abs(a - b)).Average()).ToString("0.0") + " ms";
         }
 
         static int Eventos(string filtro)
@@ -981,6 +950,7 @@ namespace Ittokkiboost
         // ------------------------------------------------------------ Windows
 
         [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetSystemCpuSetInformation(IntPtr info, uint len, out uint ret, IntPtr proc, uint flags);
+        [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetPhysicallyInstalledSystemMemory(out long kb);
         [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetFirmwareType(out uint tipo);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplayDevices(string dev, uint i, ref DISPLAY_DEVICE d, uint flags);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettings(string dev, int modo, ref DEVMODE d);
