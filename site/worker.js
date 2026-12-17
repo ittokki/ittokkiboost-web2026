@@ -89,6 +89,11 @@ nav.scrolled{background:rgba(8,9,13,.82);backdrop-filter:blur(14px);border-color
 .hero-tags span{display:flex;align-items:center;gap:8px}
 
 
+.hero{padding-top:118px}.diag{margin-top:28px;padding:22px 24px;border:1px solid rgba(57,255,136,.45);border-radius:var(--r);background:linear-gradient(180deg,rgba(57,255,136,.1),rgba(57,255,136,.03));display:grid;gap:18px;justify-items:start;max-width:560px}
+.diag b{font-size:21px;line-height:1.25}.diag p{color:#b6bccb;font-size:16px;margin-top:6px}.diag+p.lead{font-size:17px;margin-top:26px}.hero .hero-ctas{margin-top:24px}
+@media(max-width:980px){.hero{padding-top:104px}.hero .badge{margin-bottom:18px}}
+@media(max-width:520px){.diag{padding:18px}.diag .btn{width:100%;justify-content:center}}
+@media(min-width:921px) and (max-width:1120px){.nav-links{gap:18px;font-size:13.5px}}
 /* TELEMETRY PANEL */
 .panel{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 40px 80px -30px rgba(0,0,0,.8)}
 .panel-head{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:16px}
@@ -300,9 +305,13 @@ footer{border-top:1px solid var(--line);padding:40px 0;color:var(--dim);font-siz
     <div>
       <span class="badge"><span class="dot"></span>Agenda aberta \xB7 atendimento 100% remoto</span>
       <h1>Seu PC pode<br>entregar <span class="stroke">muito</span><br><span class="acc">mais.</span></h1>
+      <!--D--><div class="diag">
+        <div><b>Diagnóstico grátis do seu PC</b><p>Um aplicativo mostra onde ele perde desempenho, em cerca de 2 minutos. Só lê, não muda nada.</p></div>
+        <a class="btn btn-acc" href="/diagnostico">Fazer o diagnóstico</a>
+      </div><!--/D-->
       <p class="lead">Otimiza\xE7\xE3o profissional de PC para jogos competitivos. Mais FPS est\xE1vel, menos stutter e menor input delay, com benchmark antes e depois para voc\xEA ver o resultado em n\xFAmeros.</p>
       <div class="hero-ctas">
-        <a class="btn btn-acc" data-wa="Ol\xE1! Quero avaliar meu setup com a ITTOKKI BOOST." href="#"><svg><use href="#i-wa"/></svg>Falar no WhatsApp</a>
+        <a class="btn btn-ghost" data-wa="Olá! Quero avaliar meu setup com a ITTOKKI BOOST." href="#"><svg><use href="#i-wa"/></svg>Falar no WhatsApp</a>
         <a class="btn btn-ghost" href="#metricas"><img class="i3d sm" src="/img/chart_increasing.webp" alt="" loading="lazy">Ver resultados</a>
       </div>
       <div class="hero-tags">
@@ -340,14 +349,6 @@ footer{border-top:1px solid var(--line);padding:40px 0;color:var(--dim);font-siz
     <div class="stat reveal"><img class="i3d" src="/img/bar_chart.webp" alt="" loading="lazy"><b>A<em>/</em>B</b><span>benchmark antes e depois em todo atendimento</span></div>
   </div>
 </div>
-
-<!--D--><section id="diagnostico" style="padding-bottom:0">
-  <div class="wrap"><div class="cta-box reveal" style="text-align:left;padding:48px;display:grid;gap:28px">
-    <div><h2 style="margin:0">Novo: faça o diagnóstico do seu PC de graça.</h2>
-    <p class="lead" style="margin:16px 0 0">Baixe o aplicativo, espere cerca de 2 minutos e veja o relatório. Ele só lê, não muda nada. Se você autorizar, a gente analisa e responde.</p></div>
-    <div class="hero-ctas" style="margin:0;justify-content:flex-start"><a class="btn btn-acc" href="/diagnostico">Fazer o diagnóstico</a></div>
-  </div></div>
-</section><!--/D-->
 
 <!-- SOBRE -->
 <section id="sobre">
