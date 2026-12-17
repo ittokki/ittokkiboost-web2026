@@ -1,5 +1,5 @@
 name: teste no Windows
-on: { push: { branches: [diagnostico] } }
+on: workflow_dispatch
 jobs:
   testar:
     strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
